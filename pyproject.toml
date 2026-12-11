@@ -1,7 +1,7 @@
 [project]
 name = "findevil-agent"
 version = "2.1.5"
-description = "Autonomous DFIR analysis agent — 22 MCP forensic tools, Groq AI integration, deterministic mode (no API key), 107 passing tests, CI/CD, Docker. Covers memory/disk/registry/network forensics."
+description = "Autonomous DFIR analysis agent — 24 MCP forensic tools, Groq AI integration, deterministic mode (no API key), 182 collected tests, CI/CD, Docker. Covers memory/disk/registry/network forensics."
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
@@ -72,10 +72,10 @@ all = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/AliZafar780/findevil-agent"
-Repository = "https://github.com/AliZafar780/findevil-agent"
-Issues = "https://github.com/AliZafar780/findevil-agent/issues"
-Changelog = "https://github.com/AliZafar780/findevil-agent/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/alizafarbati/findevil-agent"
+Repository = "https://github.com/alizafarbati/findevil-agent"
+Issues = "https://github.com/alizafarbati/findevil-agent/issues"
+Changelog = "https://github.com/alizafarbati/findevil-agent/blob/main/CHANGELOG.md"
 
 [project.scripts]
 findevil = "src.cli:main"
