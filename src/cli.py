@@ -126,8 +126,29 @@ def _s(s: str, n: int = 500) -> str:
     return safe[:n] + "..." if len(safe) > n else safe
 
 
+def _ensure_utf8_stdio() -> None:
+    """Force UTF-8 on stdout/stderr before any Rich rendering.
+
+    Tool descriptions contain emoji, and Rich draws box-drawing glyphs. On a Windows
+    console bound to a legacy code page the default cp1252 stream raises
+    ``UnicodeEncodeError`` while Rich flushes its buffer, which crashes commands such as
+    ``findevil tools``. Reconfiguring the streams keeps the output lossless on UTF-8
+    terminals and degrades to replacement characters elsewhere instead of raising.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (ValueError, OSError):
+            # Detached or non-reconfigurable stream (e.g. replaced by a test harness).
+            pass
+
+
 def _console() -> Optional[Any]:
     """Get a Rich Console if available, else a simple print wrapper."""
+    _ensure_utf8_stdio()
     if RICH_AVAILABLE:
         return Console()
     return None
@@ -147,7 +168,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         prog="findevil",
         description="FindEvil — Autonomous DFIR Analysis Agent",
-        epilog="Powered by Groq AI | 23 MCP Tools | Cross-Platform",
+        epilog="Powered by Groq AI | 24 MCP Tools | Cross-Platform",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--version", action="version", version=f"FindEvil Agent v{_get_version()}")
@@ -205,7 +226,7 @@ def main() -> None:
     subparsers.add_parser(
         "tools",
         help="List all available forensic tools",
-        description="Display all 23 registered forensic tools with descriptions",
+        description="Display all 24 registered forensic tools with descriptions",
     )
 
     # ── tool ──
@@ -324,7 +345,7 @@ def _print_logo() -> None:
         _print(
             Panel.fit(
                 "[bold cyan]Autonomous DFIR Analysis Agent[/bold cyan]\n"
-                "[dim]AI-powered digital forensics  ·  23 MCP Tools  ·  Cross-Platform[/dim]",
+                "[dim]AI-powered digital forensics  ·  24 MCP Tools  ·  Cross-Platform[/dim]",
                 border_style="cyan",
                 padding=(0, 4),
             )
@@ -335,7 +356,7 @@ def _print_logo() -> None:
         print(f"{ANSI_DIM}{'─' * 60}{ANSI_RESET}")
         print(f"{ANSI_CYAN}  Autonomous DFIR Analysis Agent{ANSI_RESET}")
         print(
-            f"{ANSI_DIM}  AI-powered digital forensics  |  23 MCP Tools  |  Cross-Platform{ANSI_RESET}"
+            f"{ANSI_DIM}  AI-powered digital forensics  |  24 MCP Tools  |  Cross-Platform{ANSI_RESET}"
         )
         print(f"{ANSI_DIM}{'─' * 60}{ANSI_RESET}")
 
@@ -567,7 +588,7 @@ async def _cmd_serve() -> None:
 
 
 async def _cmd_tools() -> None:
-    """List all 23 forensic tools with rich formatting."""
+    """List all 24 forensic tools with rich formatting."""
     # Standalone tool list (no MCP server needed)
     tools = [
         ("🔍 fs_partition_scan", "Scan partition table using mmls — identify disk layout"),
@@ -590,12 +611,14 @@ async def _cmd_tools() -> None:
         ("⏱️  timeline_filter", "Filter/export Plaso timeline — queries, formats"),
         ("🔎 extract_features", "Extract emails, URLs, credit cards via bulk_extractor"),
         ("🎯 benchmark_accuracy", "Run accuracy benchmark against known ground truth"),
+        ("⚙️  get_tool_config", "Show resolved configuration for a forensic tool"),
         ("📊 get_audit_logs", "Retrieve session audit trail — all tool calls"),
+        ("🛡️  get_security_logs", "Retrieve security events — blocked paths, violations"),
         ("🔄 correlate_evidence", "Cross-reference disk and memory — flag discrepancies"),
     ]
 
     if RICH_AVAILABLE:
-        table = Table(title="FindEvil — 23 Forensic Tools", box=box.ROUNDED)
+        table = Table(title="FindEvil — 24 Forensic Tools", box=box.ROUNDED)
         table.add_column("Tool", style="cyan", no_wrap=True, width=24)
         table.add_column("Description", style="white")
         for name, desc in tools:
@@ -604,7 +627,7 @@ async def _cmd_tools() -> None:
         _print("\n[dim]Run: [bold]findevil tool <toolname> --image <path>[/bold] for details[/dim]")
     else:
         print("\n  ╔══════════════════════════════════════════════╗")
-        print("  ║  FindEvil — 23 Forensic Tools                ║")
+        print("  ║  FindEvil — 24 Forensic Tools                ║")
         print("  ╚══════════════════════════════════════════════╝\n")
         for name, desc in tools:
             print(f"  {name}")

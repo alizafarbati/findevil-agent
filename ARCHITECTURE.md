@@ -2,7 +2,7 @@
 title: FindEvil Agent — Technical Architecture
 version: 2.1.5
 audience: Hackathon judges, security reviewers, contributors
-repository: github.com/AliZafar780/findevil-agent
+repository: github.com/alizafarbati/findevil-agent
 last_updated: 2026-06-06
 ---
 
@@ -162,7 +162,7 @@ Analyst ──▶ Rich CLI  ──▶  DFIRWorkflow  ──tools/─▶  │  re
 
 | # | Component | File | LoC | Role |
 |---|-----------|------|-----|------|
-| 1 | **MCP Server** | `src/server.py` | ~2,400 | FastMCP host. Registers 23 tools, enforces path validation, owns audit/security logs, serializes calls with `asyncio.Lock`. |
+| 1 | **MCP Server** | `src/server.py` | ~2,400 | FastMCP host. Registers 24 tools, enforces path validation, owns audit/security logs, serializes calls with `asyncio.Lock`. |
 | 2 | **DFIR Workflow** | `src/agent/loop.py` | ~950 | ReAct engine. Owns `AgentState`, runs 8 phases, performs self-correction via fallback chains, scores finding confidence. |
 | 3 | **Groq Client** | `src/agent/groq_client.py` | ~470 | Optional LLM client. `decide_next_tools()` and `generate_report()`. Falls back to deterministic when no key set. |
 | 4 | **Tool Selector** | `src/agent/tool_selector.py` | ~125 | 58-entry registry of fallback chains per phase (triage, fs, memory, registry, network, timeline, artifacts). |

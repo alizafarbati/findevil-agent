@@ -502,7 +502,7 @@ server = Server(SERVER_NAME)
 
 @server.list_tools()  # type: ignore[untyped-decorator, no-untyped-call]
 async def list_tools() -> list[Tool]:
-    """Register all 23 forensic tools with typed schemas."""
+    """Register all 24 forensic tools with typed schemas."""
     return [
         # ── File System Analysis ──────────────────────────────────
         Tool(
@@ -2706,7 +2706,7 @@ async def main() -> None:
     logger.info(f"Starting {SERVER_NAME} v{SERVER_VERSION}")
     logger.info(f"Evidence root: {EVIDENCE_ROOT}")
     logger.info(f"Results root: {RESULTS_ROOT}")
-    logger.info("23 forensic tools registered")
+    logger.info("24 forensic tools registered")
 
     # Ensure directories exist
     try:

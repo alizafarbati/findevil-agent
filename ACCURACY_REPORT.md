@@ -99,7 +99,7 @@ A central claim of FindEvil Agent is that it reduces LLM hallucination. The mech
 
 | # | Mechanism | Implementation | Hallucination class it prevents |
 |---|---|---|---|
-| 1 | **Tool compatibility filtering** | `_detect_evidence_type()` in `src/agent/loop.py:23-37` maps file extensions → evidence categories (disk / memory / pcap / registry / artifact). `_get_compatible_tools()` returns the allowed tool list (12–18 of 23 tools). The LLM is *prompted* to pick from this list, and incompatible picks are *filtered* before execution. | "Run `pcap_analyze` on a `.dmp` memory dump" |
+| 1 | **Tool compatibility filtering** | `_detect_evidence_type()` in `src/agent/loop.py:23-37` maps file extensions → evidence categories (disk / memory / pcap / registry / artifact). `_get_compatible_tools()` returns the allowed tool list (12–18 of 24 tools). The LLM is *prompted* to pick from this list, and incompatible picks are *filtered* before execution. | "Run `pcap_analyze` on a `.dmp` memory dump" |
 | 2 | **Structured Pydantic results** | Every tool returns a `BaseModel` (HashResult, MemoryResult, NetworkResult, etc.) with declared fields. The agent does not free-form-parse the LLM's text — it parses typed JSON. | "The LLM said there were 47 connections, but really there were 12" |
 | 3 | **Type escalation on failure** | `src/agent/loop.py:281-294` — after `consecutive_failures >= 2`, the loop calls `fallback_order = ["any", "disk", "memory", "pcap", "registry"]` and tries a *different evidence category*. This breaks the "LLM loops forever on the wrong tool" failure mode. | "Re-trying `mem_list_processes` 30 times on a disk image" |
 | 4 | **Confidence scoring** | `_assess_confidence()` in `src/agent/loop.py:415-462` returns CONFIRMED / INFERRED / UNVERIFIED per finding, based on data-quality thresholds (e.g., YARA match needs ≥1 match to be CONFIRMED; filesystem_info needs ≥50 chars of `fsstat_output`). Findings cannot be over-promoted. | "The LLM called a single-process 'suspicious' when the data was normal" |
@@ -289,7 +289,7 @@ The single most important distinction in this codebase is between guardrails tha
 | 7 | **Concurrent call serialization** (`_call_lock`, `_audit_lock`) | Architectural | `asyncio.Lock` | **NO** — Python-level mutex |
 | 8 | **Output size truncation** (`MAX_OUTPUT_CHARS = 100_000`) | Architectural | `result.stdout[:MAX_OUTPUT_CHARS]` | **NO** — Python slice |
 | 9 | **Subprocess timeout** (`MAX_TIMEOUT = 600`) | Architectural | `subprocess.run(timeout=...)` | **NO** — Python timeout |
-| 10 | **Tool-compatibility filter** (in `loop.py`) | Prompt-helper | `_get_compatible_tools()` is *suggested* to the LLM in the prompt; the LLM could in theory name any of 23 tools, but the magic-byte check (#5) rejects wrong types at execution | **YES** — but bounded by #5 |
+| 10 | **Tool-compatibility filter** (in `loop.py`) | Prompt-helper | `_get_compatible_tools()` is *suggested* to the LLM in the prompt; the LLM could in theory name any of 24 tools, but the magic-byte check (#5) rejects wrong types at execution | **YES** — but bounded by #5 |
 
 **Key insight for judges:** *All* the security-critical guardrails (#1–#9) are architectural. The only prompt-based guardrail (#10) is an *optimization* (don't waste iterations on wrong tools), not a security boundary. Even if the LLM ignores #10, the magic-byte detection (#5) catches the error at execution. This is **defense in depth**.
 
@@ -314,7 +314,7 @@ This is what makes the system suitable for **forensic use** — the chain of cus
 
 ### 5.1 Read-only on evidence
 
-**All 23 tools that touch evidence open files with `open(path, "rb")` or via `subprocess.run` with the validated path as an argv entry.** A search of `src/server.py` confirms:
+**All 24 tools that touch evidence open files with `open(path, "rb")` or via `subprocess.run` with the validated path as an argv entry.** A search of `src/server.py` confirms:
 - `open(path, "rb")` appears in `_is_memory_capture` (line 935), `_is_registry_hive` (line 1021), and the `_TOOL_CONFIG` loader (line 79) — all read-only.
 - There is **no `open(path, "w")`**, no `os.remove`, no `shutil.copy` on any user-supplied path.
 - The only `open` with a writable mode is `_flush_audit_buffer` (line 119) which writes to `_audit_log_path` (under `/results/audit/`, never `/evidence/`) and `_log_security_violation` (line 169) which appends to `~/.local/share/findevil/security_events.jsonl` — both outside the evidence root.
@@ -595,7 +595,7 @@ For a forensic tool, this is the right architecture. Evidence integrity is a leg
 | Token budget cap | `src/agent/groq_client.py` | (per v2.1.1 changelog) | — |
 | Evidence file generator | `scripts/generate_test_evidence.sh` | (full file) | 1–38 |
 
-## Appendix C — MCP tool inventory (23 tools)
+## Appendix C — MCP tool inventory (24 tools)
 
 | # | Tool name | Category | Evidence type | Backed by |
 |---|---|---|---|---|
@@ -623,7 +623,7 @@ For a forensic tool, this is the right architecture. Evidence integrity is a leg
 | 22 | `get_audit_logs` | Audit | any | Internal `_audit_entries` |
 | 23 | `get_security_logs` | Audit | any | Internal `_security_events` |
 
-(Note: As of v2.1.5, all 23 tools are registered. The `list_tools` function in `src/server.py` now correctly documents 23 forensic tools.)
+(Note: As of v2.1.5, all 24 tools are registered. The `list_tools` function in `src/server.py` now correctly documents 24 forensic tools.)
 
 ---
 

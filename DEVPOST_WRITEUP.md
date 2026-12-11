@@ -13,7 +13,7 @@ license: MIT
 >
 > *"Build the AI partner you wish you had at 3 AM during an active incident."*
 
-**GitHub:** [github.com/AliZafar780/findevil-agent](https://github.com/AliZafar780/findevil-agent)
+**GitHub:** [github.com/alizafarbati/findevil-agent](https://github.com/alizafarbati/findevil-agent)
 **Live MCP server:** `findevil serve` (speaks Model Context Protocol on stdio)
 
 ---
@@ -40,7 +40,7 @@ The design is also explicitly anti-fragile. When `GROQ_API_KEY` is absent, the a
                     ├──────────────────────────────────────────┤
    user / LLM       │  ┌──────────────┐    ┌────────────────┐  │
        │            │  │  CLI (rich)  │    │  MCP Server    │  │   JSON-RPC
-       │            │  │  investigate │    │  23 tools      │◀─┼─── stdio
+       │            │  │  investigate │    │  24 tools      │◀─┼─── stdio
        └────────────┼─▶│  tool …      │    │  typed schemas │  │
                     │  │  serve       │    │  audit trail   │  │
                     │  └─────┬────────┘    └────────┬───────┘  │
@@ -218,7 +218,7 @@ We will not add a `Bash` tool to the MCP server, even if it would make the LLM m
 
 ### Languages & frameworks
 - **Python 3.10–3.13** (CI matrix)
-- **Pydantic 2** — typed I/O for all 23 tools
+- **Pydantic 2** — typed I/O for all 24 tools
 - **asyncio + run_in_executor** — non-blocking subprocess execution
 - **Rich** — terminal UI for the CLI
 - **tomllib** — `config/tools.toml` parsing
@@ -287,7 +287,7 @@ We will not add a `Bash` tool to the MCP server, even if it would make the LLM m
 
 ```bash
 # 1. Clone and install
-git clone https://github.com/AliZafar780/findevil-agent.git
+git clone https://github.com/alizafarbati/findevil-agent.git
 cd findevil-agent
 python3 -m venv venv && source venv/bin/activate
 pip install -e ".[all]"
@@ -303,7 +303,7 @@ findevil check
 #   ✓ yara: 4.5.2
 #   ✓ tshark: 4.4.1
 #   ✓ vol.py: 2.26.0
-#   ✓ 23 MCP tools registered
+#   ✓ 24 MCP tools registered
 
 # 4. Generate a synthetic test image with real IOCs
 findevil create-test-image test.dd --size 50
@@ -360,7 +360,7 @@ docker run --rm -v /evidence:/evidence -v /results:/results \
 |---|---|
 | **1. Autonomous Execution Quality** | 8-phase workflow, ≤ 30 iterations, 5-failure abort, 1-hour wall cap, two-level self-correction (in-category chain + type escalation) |
 | **2. IR Accuracy** | Real C2 IOCs (Emotet/Trickbot/Conti/Dridex/IcedID), 5 YARA rules with severity metadata, Volatility 3 with string-IOC fallback, Plaso timeline, evidence type detection filters wrong-tool calls at the LLM layer |
-| **3. Breadth and Depth of Analysis** | 23 tools across 8 categories: disk, memory, registry, network, carving, hashing, YARA, timeline. Both *breadth* (multiple evidence types) and *depth* (Volatility plugin selection, Plaso timeline, bulk_extractor features) |
+| **3. Breadth and Depth of Analysis** | 24 tools across 8 categories: disk, memory, registry, network, carving, hashing, YARA, timeline. Both *breadth* (multiple evidence types) and *depth* (Volatility plugin selection, Plaso timeline, bulk_extractor features) |
 | **4. Constraint Implementation (architectural vs prompt)** | All 7 critical constraints enforced in Python: path validation, output confinement, evidence type detection, magic-byte validation, registry/PCAP format checks, audit trail persistence, token budget cap. **Zero** constraints in the system prompt. |
 | **5. Audit Trail Quality** | JSONL audit log (10-entry buffer flush, `atexit` cleanup, survives process death), security event log (separate file, capped at 100K entries with 50K trim), per-finding confidence scoring, MCP `get_audit_logs` and `get_security_logs` queryable from the LLM |
 | **6. Usability and Documentation** | 5 markdown docs (README, CHANGELOG, ARCHITECTURE, GAP_ANALYSIS, CONTRIBUTING, SECURITY), 122 tests, 9-job CI matrix, multi-stage Docker, FAQ section, troubleshooting matrix, "Try it out" command list, comparison table to baseline |

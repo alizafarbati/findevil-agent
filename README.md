@@ -4,10 +4,10 @@
 
 **Autonomous DFIR Analysis Agent — AI-Powered Digital Forensics & Incident Response**
 
-[![Version](https://img.shields.io/badge/version-2.1.5-blue?style=flat-square&logo=github)](https://github.com/AliZafar780/findevil-agent)
+[![Version](https://img.shields.io/badge/version-2.1.5-blue?style=flat-square&logo=github)](https://github.com/alizafarbati/findevil-agent)
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%20|%203.11%20|%203.12%20|%203.13-blue?style=flat-square&logo=python)](https://python.org)
-[![Tests](https://img.shields.io/badge/tests-173%20passing-brightgreen?style=flat-square)](https://github.com/AliZafar780/findevil-agent/actions)
+[![Tests](https://img.shields.io/badge/tests-182%20collected-brightgreen?style=flat-square)](https://github.com/alizafarbati/findevil-agent/actions)
 [![Tools](https://img.shields.io/badge/tools-21%20MCP-informational?style=flat-square)](#mcp-server)
 [![AI](https://img.shields.io/badge/AI-Groq%20%7C%20Deterministic%20Mode-orange?style=flat-square)](#ai-integration)
 [![Docker](https://img.shields.io/badge/docker-multi--stage-2496ED?style=flat-square&logo=docker)](Dockerfile)
@@ -43,7 +43,7 @@
 
 ## Overview
 
-**FindEvil Agent** is an autonomous digital forensics and incident response (DFIR) agent that orchestrates **21 MCP forensic tools** across memory, filesystem, registry, network, and carving analysis domains. It integrates **Groq AI** for intelligent tool selection and narrative report generation, while operating fully in **deterministic mode without any API key**.
+**FindEvil Agent** is an autonomous digital forensics and incident response (DFIR) agent that orchestrates **24 MCP forensic tools** across memory, filesystem, registry, network, and carving analysis domains. It integrates **Groq AI** for intelligent tool selection and narrative report generation, while operating fully in **deterministic mode without any API key**.
 
 The agent follows a structured investigation workflow — triage, filesystem analysis, artifact extraction, memory analysis, registry parsing, network analysis, timeline correlation, and report generation — all orchestrated through a single CLI command.
 
@@ -51,10 +51,10 @@ The agent follows a structured investigation workflow — triage, filesystem ana
 
 | Capability | Status |
 |---|---|
-| **21 MCP Forensic Tools** | Disk, memory, registry, network, carving, hashing, YARA |
+| **24 MCP Forensic Tools** | Disk, memory, registry, network, carving, hashing, YARA, timeline, audit |
 | **AI Integration** | Groq Llama 3.3 70B (optional — deterministic fallback always works) |
 | **Zero API Key Required** | All features operational without Groq, Shodan, or any external key |
-| **173 Passing Tests** | Unit + Integration + Property-Based (Hypothesis) + Edge Case |
+| **182 Tests** | Unit + Integration + Property-Based (Hypothesis) + Ground-Truth + Edge Case |
 | **Security Hardened** | Path traversal, null byte injection, TOCTOU, YARA injection, command injection — all blocked |
 | **Confidence Scoring** | Per-tool data quality: CONFIRMED / INFERRED / UNVERIFIED |
 | **Token Budget Caps** | Max 100K tokens/session (~$0.07) with real-time tracking |
@@ -168,7 +168,7 @@ The agent follows a structured investigation workflow — triage, filesystem ana
 
 ```bash
 # Clone the repository
-git clone https://github.com/AliZafar780/findevil-agent.git
+git clone https://github.com/alizafarbati/findevil-agent.git
 cd findevil-agent
 
 # Create and activate virtual environment
@@ -287,17 +287,21 @@ findevil serve
 
 ### Available Tools
 
-All 21 tools are self-documenting with typed input schemas. The server exposes:
+All 24 tools are self-documenting with typed input schemas. The server exposes:
 
-- **Filesystem**: partition scanning, file listing, metadata extraction, file extraction, filesystem info
-- **Carving**: deleted file recovery via foremost
-- **Hashing**: SHA256/SHA1/MD5 integrity verification
-- **YARA**: pattern-based scanning with built-in IOC rules
-- **Memory**: process listing, network connection scanning, command line dumping
-- **Registry**: hive parsing, key/value enumeration
-- **Network**: PCAP analysis, protocol extraction, stream reconstruction
-- **Timeline**: MAC timeline generation and filtering
-- **Utility**: evidence listing, case info, tool configuration queries
+- **Filesystem** (5): `fs_partition_scan`, `fs_list_files`, `fs_file_metadata`, `fs_extract_file`, `fs_filesystem_info`
+- **Carving** (1): `carve_files` — deleted file recovery via foremost
+- **Hashing** (1): `verify_hash` — SHA256/SHA1/MD5 integrity verification
+- **YARA** (1): `scan_yara` — pattern-based scanning with built-in IOC rules
+- **Memory** (4): `mem_analyze` (Volatility 3), `mem_list_processes`, `mem_scan_network`, `mem_dump_cmdline`
+- **Registry** (1): `reg_analyze_hive` — hive parsing, key/value enumeration
+- **Network** (2): `pcap_analyze`, `pcap_list_protocols`
+- **Timeline** (2): `timeline_build`, `timeline_filter`
+- **Artifacts** (1): `extract_features` — emails, URLs, credit cards via bulk_extractor
+- **Correlation** (1): `correlate_evidence` — cross-reference disk and memory
+- **Utility** (5): `list_evidence`, `benchmark_accuracy`, `get_tool_config`, `get_audit_logs`, `get_security_logs`
+
+Run `findevil tools` for the same list with descriptions, or `findevil tool <name>` to execute one directly.
 
 ---
 
@@ -394,7 +398,9 @@ pytest tests/test_edge_cases.py -v       # Edge case integration tests
 pytest tests/test_workflow.py -v         # Workflow tests
 ```
 
-### Test Coverage — 173 Tests
+### Test Coverage — 182 Tests
+
+Counts below are the collected tests per file on Windows (Python 3.12), where 131 pass and 51 skip because the optional external binaries (`mmls`, `volatility3`, `tshark`, `log2timeline`, `bulk_extractor`, `yara`) are not installed. The skips are availability guards, not failures.
 
 | Suite | Type | Count | Coverage |
 |---|---|---|---|
@@ -402,8 +408,10 @@ pytest tests/test_workflow.py -v         # Workflow tests
 | Forensic Tools | Unit | 15 | Models (hash, pattern, filesystem, registry, network, timeline, memory), tool resolver |
 | Groq Client | Unit | 22 | Client init, output parser, tool selector, fallback chains |
 | Workflow | Integration | 2 | Agent loop phases, tool chaining |
-| Edge Cases | Integration | 104 | Path traversal, missing evidence, carving security, YARA, large files, audit trail, concurrent access, error quality, wrong-tool rejection |
-| Property-Based | Hypothesis | 15 | Tool resolver invariants, sanitize/truncate properties, all Pydantic model checks |
+| Edge Cases | Integration | 84 | Path traversal, missing evidence, carving security, YARA, large files, audit trail, concurrent access, error quality, wrong-tool rejection |
+| Correlation | Integration | 11 | Disk/memory cross-reference, discrepancy flagging |
+| Ground Truth | Integration | 8 | Known-IOC image hashes and expected findings |
+| Property-Based | Hypothesis | 25 | Tool resolver invariants, sanitize/truncate properties, all Pydantic model checks |
 | Server | Integration | 11 | Tool execution, hash verification, evidence listing, path validation, error handling |
 
 ### CI Pipeline
@@ -674,5 +682,5 @@ Distributed under the **MIT License**. See [LICENSE](LICENSE) for details.
   <strong>FindEvil Agent v2.1.5</strong><br>
   <sub>Autonomous DFIR Analysis · Memory · Disk · Registry · Network · Carving · YARA</sub>
   <br><br>
-  <sub>Built by <a href="https://github.com/AliZafar780">Ali Zafar</a></sub>
+  <sub>Built by <a href="https://github.com/alizafarbati">Ali Zafar</a></sub>
 </div>
